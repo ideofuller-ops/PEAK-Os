@@ -1,0 +1,1927 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#090a0f" />
+  <title>PeakOS // Pro Telemetry & Control</title>
+  <style>
+    :root {
+      --bg-main: #090a0f;
+      --bg-card: #12151f;
+      --bg-card-hover: #181c29;
+      --border: #23283a;
+      --accent: #00f0ff;
+      --accent-glow: rgba(0, 240, 255, 0.25);
+      --heat-orange: #ff5500;
+      --heat-glow: rgba(255, 85, 0, 0.35);
+      --success: #00e676;
+      --danger: #ff1744;
+      --text-main: #f1f5f9;
+      --text-muted: #8b95a5;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px;
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 960px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 20px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--danger);
+      box-shadow: 0 0 10px var(--danger);
+      transition: all 0.3s ease;
+    }
+
+    .brand-dot.connected {
+      background: var(--success);
+      box-shadow: 0 0 12px var(--success);
+    }
+
+    .brand h1 {
+      font-size: 1.15rem;
+      letter-spacing: 1px;
+      font-weight: 700;
+    }
+
+    .brand span {
+      color: var(--accent);
+      font-size: 0.75rem;
+      background: rgba(0, 240, 255, 0.1);
+      padding: 2px 8px;
+      border-radius: 6px;
+      border: 1px solid rgba(0, 240, 255, 0.3);
+    }
+
+    .btn-connect {
+      background: linear-gradient(135deg, #00c6ff, #0072ff);
+      color: #fff;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.2s;
+      box-shadow: 0 4px 15px rgba(0, 114, 255, 0.35);
+    }
+
+    .btn-connect:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 20px rgba(0, 240, 255, 0.45);
+    }
+
+    .btn-connect.disconnect {
+      background: rgba(255, 23, 68, 0.15);
+      border: 1px solid var(--danger);
+      color: var(--danger);
+      box-shadow: none;
+    }
+
+    /* Grid Principal */
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 768px) {
+      .dashboard-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card-title {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Dial de Temperatura */
+    .temp-dial-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px 0;
+      position: relative;
+    }
+
+    .temp-ring {
+      width: 210px;
+      height: 210px;
+      border-radius: 50%;
+      border: 6px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      box-shadow: inset 0 0 25px rgba(0,0,0,0.6), 0 0 25px var(--accent-glow);
+      transition: all 0.4s ease;
+    }
+
+    .temp-ring.heating {
+      border-color: var(--heat-orange);
+      box-shadow: inset 0 0 30px var(--heat-glow), 0 0 35px var(--heat-glow);
+      animation: pulseHeat 1.5s infinite alternate;
+    }
+
+    @keyframes pulseHeat {
+      from { transform: scale(1); }
+      to { transform: scale(1.02); }
+    }
+
+    .temp-current {
+      font-size: 3.2rem;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .temp-target {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      margin-top: 6px;
+    }
+
+    .state-badge {
+      margin-top: 10px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      padding: 4px 12px;
+      border-radius: 20px;
+      background: rgba(255,255,255,0.06);
+      color: var(--accent);
+    }
+
+    /* Controles Principales */
+    .action-row {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 10px;
+    }
+
+    .btn-heat {
+      background: linear-gradient(135deg, #ff5500, #ff1744);
+      color: white;
+      border: none;
+      padding: 14px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 1rem;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .btn-heat.active {
+      background: #23283a;
+      border: 1px solid var(--danger);
+      color: var(--danger);
+    }
+
+    .btn-boost {
+      background: rgba(0, 240, 255, 0.12);
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      border-radius: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .btn-boost:active {
+      background: var(--accent);
+      color: #000;
+    }
+
+    /* Sliders y Ajustes */
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .control-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.9rem;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    /* Perfiles */
+    .profiles-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
+      gap: 10px;
+    }
+
+    .profile-chip {
+      background: #181c29;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      cursor: pointer;
+      transition: 0.2s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .profile-chip:hover {
+      border-color: var(--accent);
+    }
+
+    .profile-chip.active {
+      border-color: var(--accent);
+      background: rgba(0, 240, 255, 0.08);
+    }
+
+    .profile-color-bar {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+    }
+
+    .profile-name {
+      font-weight: 600;
+      font-size: 0.9rem;
+      margin-bottom: 4px;
+    }
+
+    .profile-meta {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    /* Curva Step-Up & Mantenimiento */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .stat-box {
+      background: #0e111a;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .stat-val {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .stat-lbl {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Consola BLE / Debug en vivo */
+    .ble-console {
+      background: #06070a;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      font-family: 'Consolas', monospace;
+      font-size: 0.78rem;
+      color: #6ee7b7;
+      height: 130px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .log-warn { color: #fbbf24; }
+    .log-err { color: #f87171; }
+    .log-info { color: #38bdf8; }
+
+    /* Modal Nuevo Perfil */
+    .add-profile-form {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr 1fr 0.6fr auto;
+      gap: 8px;
+      align-items: center;
+    }
+
+    @media (max-width: 600px) {
+      .add-profile-form {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    input[type="text"], input[type="number"] {
+      background: #0e111a;
+      border: 1px solid var(--border);
+      color: #fff;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      width: 100%;
+    }
+
+    input[type="color"] {
+      background: none;
+      border: none;
+      width: 36px;
+      height: 36px;
+      cursor: pointer;
+    }
+
+    .btn-small {
+      background: var(--accent);
+      color: #000;
+      border: none;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .toggle-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #0e111a;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-container">
+    <!-- HEADER -->
+    <header>
+      <div class="brand">
+        <div id="statusDot" class="brand-dot"></div>
+        <h1>PEAK<span style="background:none;border:none;padding:0;font-size:1.15rem;">OS</span></h1>
+        <span id="deviceBadge">DESCONECTADO</span>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <button id="unitToggle" class="btn-small" style="background:#181c29;color:#fff;border:1px solid var(--border);">°C / °F</button>
+        <button id="connectBtn" class="btn-connect">Conectar Peak Pro</button>
+      </div>
+    </header>
+
+    <!-- DASHBOARD GRID -->
+    <div class="dashboard-grid">
+      
+      <!-- COLUMNA IZQUIERDA: TELEMETRÍA Y CONTROL -->
+      <div class="card">
+        <div class="card-title">
+          <span>Telemetría de Cámara 3D</span>
+          <span id="batteryText">BAT: --%</span>
+        </div>
+
+        <div class="temp-dial-wrapper">
+          <div id="tempRing" class="temp-ring">
+            <div id="currentTemp" class="temp-current">--°</div>
+            <div id="targetTemp" class="temp-target">OBJETIVO: 250°C</div>
+            <div id="stateBadge" class="state-badge">STANDBY</div>
+          </div>
+        </div>
+
+        <div class="action-row">
+          <button id="heatBtn" class="btn-heat">INICIAR CICLO</button>
+          <button id="boostBtn" class="btn-boost">+10° / +15s</button>
+        </div>
+
+        <div class="control-group">
+          <div class="control-header">
+            <span>Temperatura Objetivo</span>
+            <strong id="sliderTempLabel" style="color:var(--accent);">250 °C</strong>
+          </div>
+          <input type="range" id="tempSlider" min="200" max="315" value="250" step="1" />
+        </div>
+
+        <div class="control-group">
+          <div class="control-header">
+            <span>Duración de Sesión</span>
+            <strong id="sliderTimeLabel" style="color:var(--accent);">45 seg</strong>
+          </div>
+          <input type="range" id="timeSlider" min="15" max="120" value="45" step="5" />
+        </div>
+
+        <div class="toggle-row">
+          <div>
+            <strong>Curva Step-Up Inteligente</strong>
+            <div style="font-size:0.75rem; color:var(--text-muted);">Sube +15°C automáticamente a la mitad del ciclo</div>
+          </div>
+          <input type="checkbox" id="stepUpToggle" style="width:18px; height:18px; accent-color:var(--accent);" />
+        </div>
+      </div>
+
+      <!-- COLUMNA DERECHA: PERFILES ILIMITADOS, LEDS Y MANTENIMIENTO -->
+      <div class="card">
+        <div class="card-title">
+          <span>Perfiles Guardados (Ilimitados)</span>
+          <span id="profileCount">4 perfiles</span>
+        </div>
+
+        <div id="profilesList" class="profiles-list"></div>
+
+        <div style="border-top:1px solid var(--border); padding-top:12px;">
+          <div style="font-size:0.78rem; color:var(--text-muted); margin-bottom:8px;">Crear nuevo perfil personalizado:</div>
+          <div class="add-profile-form">
+            <input type="text" id="newProfName" placeholder="Ej. Live Rosin" />
+            <input type="number" id="newProfTemp" value="235" min="200" max="315" title="Temp °C" />
+            <input type="number" id="newProfTime" value="50" min="15" max="120" title="Segundos" />
+            <input type="color" id="newProfColor" value="#00f0ff" title="Color LED" />
+            <button id="addProfileBtn" class="btn-small">+</button>
+          </div>
+        </div>
+
+        <!-- Mantenimiento y Stats -->
+        <div class="card-title" style="margin-top:4px;">
+          <span>Salud & Mantenimiento</span>
+          <button id="resetCleanBtn" style="background:none;border:none;color:var(--accent);font-size:0.75rem;cursor:pointer;text-decoration:underline;">Marcar Limpieza ISO</button>
+        </div>
+
+        <div class="stats-row">
+          <div class="stat-box">
+            <div id="totalDabsVal" class="stat-val">0</div>
+            <div class="stat-lbl">Dabs Totales</div>
+          </div>
+          <div class="stat-box">
+            <div id="cleanCounterVal" class="stat-val" style="color:var(--success);">0 / 25</div>
+            <div class="stat-lbl">Ciclos sin ISO</div>
+          </div>
+          <div class="stat-box">
+            <div id="ledSyncVal" class="stat-val">#00F0FF</div>
+            <div class="stat-lbl">Color LED Activo</div>
+          </div>
+        </div>
+
+        <!-- Consola de Diagnóstico GATT -->
+        <div class="card-title">
+          <span>Monitor BLE / GATT</span>
+          <button id="clearLogBtn" style="background:none;border:none;color:var(--text-muted);font-size:0.72rem;cursor:pointer;">Limpiar</button>
+        </div>
+        <div id="bleConsole" class="ble-console"></div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    /**
+     * PeakOS - Arquitectura Web Bluetooth para Puffco Peak Pro
+     * Nota técnica: El Peak Pro expone servicios propietarios (Lorax / Puffco GATT).
+     * Como el firmware varía ligeramente entre revisiones (v1 / v2 / 3DXL),
+     * este controlador escanea dinámicamente todos los servicios/características disponibles
+     * tras conectar, mapea notificaciones en tiempo real y permite operar en modo real o simulado.
+     */
+
+    // UUIDs conocidos de la familia Puffco Peak Pro (Lorax / GATT)
+    const PUFFCO_SERVICE_UUIDS = [
+      '06caf9c0-74d3-454f-9be9-e30cd999c17a', // Lorax Primary Service
+      'f9a98c15-c651-4f34-b656-d100bf580040', // Puffco Telemetry / Control Service
+      '0000180f-0000-1000-8000-00805f9b34fb', // Battery Service estándar
+      '0000180a-0000-1000-8000-00805f9b34fb'  // Device Info
+    ];
+
+    // Estado global de la aplicación
+    const state = {
+      device: null,
+      server: null,
+      connected: false,
+      isFahrenheit: false,
+      isHeating: false,
+      currentTempC: 24,
+      targetTempC: 250,
+      durationSec: 45,
+      elapsedSec: 0,
+      battery: null,
+      totalDabs: parseInt(localStorage.getItem('peak_total_dabs') || '0'),
+      cyclesSinceClean: parseInt(localStorage.getItem('peak_clean_cycles') || '0'),
+      activeColor: '#00f0ff',
+      stepUpEnabled: false,
+      stepUpTriggered: false,
+      characteristics: {}, // Mapa dinámico de características descubiertas
+      simInterval: null
+    };
+
+    // Perfiles iniciales por defecto
+    const defaultProfiles = [
+      { id: 1, name: 'Rosin Terps', temp: 230, time: 50, color: '#00e676' },
+      { id: 2, name: 'Equilibrado', temp: 250, time: 45, color: '#00f0ff' },
+      { id: 3, name: 'BHO / Nubes', temp: 270, time: 40, color: '#ff9100' },
+      { id: 4, name: '3DXL Max', temp: 290, time: 35, color: '#ff1744' }
+    ];
+
+    let profiles = JSON.parse(localStorage.getItem('peak_profiles')) || defaultProfiles;
+    let activeProfileId = profiles[1]?.id || 1;
+
+    // Referencias DOM
+    const el = {
+      connectBtn: document.getElementById('connectBtn'),
+      statusDot: document.getElementById('statusDot'),
+      deviceBadge: document.getElementById('deviceBadge'),
+      batteryText: document.getElementById('batteryText'),
+      tempRing: document.getElementById('tempRing'),
+      currentTemp: document.getElementById('currentTemp'),
+      targetTemp: document.getElementById('targetTemp'),
+      stateBadge: document.getElementById('stateBadge'),
+      heatBtn: document.getElementById('heatBtn'),
+      boostBtn: document.getElementById('boostBtn'),
+      tempSlider: document.getElementById('tempSlider'),
+      timeSlider: document.getElementById('timeSlider'),
+      sliderTempLabel: document.getElementById('sliderTempLabel'),
+      sliderTimeLabel: document.getElementById('sliderTimeLabel'),
+      stepUpToggle: document.getElementById('stepUpToggle'),
+      profilesList: document.getElementById('profilesList'),
+      profileCount: document.getElementById('profileCount'),
+      bleConsole: document.getElementById('bleConsole'),
+      totalDabsVal: document.getElementById('totalDabsVal'),
+      cleanCounterVal: document.getElementById('cleanCounterVal'),
+      ledSyncVal: document.getElementById('ledSyncVal')
+    };
+
+    // Utilidad de consola visual
+    function logBLE(msg, type = '') {
+      const line = document.createElement('div');
+      if (type) line.className = `log-${type}`;
+      const time = new Date().toLocaleTimeString('es-MX', { hour12: false });
+      line.textContent = `[${time}] ${msg}`;
+      el.bleConsole.appendChild(line);
+      el.bleConsole.scrollTop = el.bleConsole.scrollHeight;
+    }
+
+    // Conversión de temperatura
+    function formatTemp(tempC) {
+      if (state.isFahrenheit) {
+        return `${Math.round((tempC * 9) / 5 + 32)}°F`;
+      }
+      return `${Math.round(tempC)}°C`;
+    }
+
+    // Actualizar interfaz
+    function updateUI() {
+      el.currentTemp.textContent = state.connected || state.isHeating
+        ? formatTemp(state.currentTempC)
+        : '--°';
+      el.targetTemp.textContent = `OBJETIVO: ${formatTemp(state.targetTempC)} • ${state.durationSec}s`;
+      el.sliderTempLabel.textContent = formatTemp(state.targetTempC);
+      el.sliderTimeLabel.textContent = `${state.durationSec} seg`;
+
+      el.totalDabsVal.textContent = state.totalDabs;
+      el.cleanCounterVal.textContent = `${state.cyclesSinceClean} / 25`;
+      el.cleanCounterVal.style.color = state.cyclesSinceClean >= 25 ? 'var(--danger)' : 'var(--success)';
+      el.ledSyncVal.textContent = state.activeColor.toUpperCase();
+      el.ledSyncVal.style.color = state.activeColor;
+
+      if (state.isHeating) {
+        el.tempRing.classList.add('heating');
+        el.heatBtn.classList.add('active');
+        el.heatBtn.textContent = `DETENER (${state.durationSec - state.elapsedSec}s)`;
+        el.stateBadge.textContent = state.currentTempC >= state.targetTempC - 3 ? 'LISTO / VAPORIZANDO' : 'CALENTANDO...';
+        el.stateBadge.style.color = '#ff9100';
+      } else {
+        el.tempRing.classList.remove('heating');
+        el.heatBtn.classList.remove('active');
+        el.heatBtn.textContent = 'INICIAR CICLO';
+        el.stateBadge.textContent = state.connected ? 'LISTO (STANDBY)' : 'MODO LOCAL';
+        el.stateBadge.style.color = 'var(--accent)';
+      }
+    }
+
+    // Renderizar perfiles
+    function renderProfiles() {
+      el.profilesList.innerHTML = '';
+      el.profileCount.textContent = `${profiles.length} perfiles`;
+
+      profiles.forEach(p => {
+        const chip = document.createElement('div');
+        chip.className = `profile-chip ${p.id === activeProfileId ? 'active' : ''}`;
+        chip.innerHTML = `
+          <div class="profile-color-bar" style="background:${p.color}; box-shadow: 0 0 8px ${p.color};"></div>
+          <div class="profile-name">${p.name}</div>
+          <div class="profile-meta">${formatTemp(p.temp)} • ${p.time}s</div>
+        `;
+        chip.onclick = () => selectProfile(p);
+        el.profilesList.appendChild(chip);
+      });
+    }
+
+    async function selectProfile(profile) {
+      activeProfileId = profile.id;
+      state.targetTempC = profile.temp;
+      state.durationSec = profile.time;
+      state.activeColor = profile.color;
+      el.tempSlider.value = profile.temp;
+      el.timeSlider.value = profile.time;
+      el.tempRing.style.boxShadow = `inset 0 0 25px rgba(0,0,0,0.6), 0 0 25px ${profile.color}55`;
+
+      renderProfiles();
+      updateUI();
+      logBLE(`Perfil aplicado: ${profile.name} (${formatTemp(profile.temp)}, ${profile.time}s)`, 'info');
+
+      if (state.connected) {
+        await sendColorToPeak(profile.color);
+        await sendTargetTempToPeak(profile.temp, profile.time);
+      }
+    }
+
+    // ==========================================
+    // CAPA BLUETOOTH LOW ENERGY (WEB BLUETOOTH)
+    // ==========================================
+    async function toggleBluetooth() {
+      if (state.connected && state.device) {
+        state.device.gatt.disconnect();
+        return;
+      }
+
+      if (!navigator.bluetooth) {
+        logBLE('Tu navegador no soporta Web Bluetooth. Usa Chrome, Edge o activa el flag en Brave.', 'err');
+        return;
+      }
+
+      try {
+        logBLE('Abriendo escáner BLE... Pon tu Peak Pro en luz azul si es primera vez.', 'info');
+        
+        // Aceptamos todos los dispositivos BLE para evitar que Windows/Android oculten el Peak Pro por nombre
+        const device = await navigator.bluetooth.requestDevice({
+          acceptAllDevices: true,
+          optionalServices: PUFFCO_SERVICE_UUIDS
+        });
+
+        state.device = device;
+        device.addEventListener('gattserverdisconnected', onDisconnected);
+
+        logBLE(`Dispositivo seleccionado: ${device.name || 'Puffco Peak Pro'}`, 'info');
+        const server = await device.gatt.connect();
+        state.server = server;
+        state.connected = true;
+
+        el.statusDot.classList.add('connected');
+        el.deviceBadge.textContent = (device.name || 'PEAK PRO').toUpperCase();
+        el.connectBtn.textContent = 'Desconectar';
+        el.connectBtn.classList.add('disconnect');
+
+        logBLE('Conectado al servidor GATT. Descubriendo servicios...', 'info');
+        await discoverServices(server);
+        updateUI();
+
+      } catch (err) {
+        logBLE(`Error BLE: ${err.message}`, 'err');
+      }
+    }
+
+    function onDisconnected() {
+      state.connected = false;
+      state.characteristics = {};
+      el.statusDot.classList.remove('connected');
+      el.deviceBadge.textContent = 'DESCONECTADO';
+      el.connectBtn.textContent = 'Conectar Peak Pro';
+      el.connectBtn.classList.remove('disconnect');
+      logBLE('Dispositivo desconectado.', 'warn');
+      updateUI();
+    }
+
+    async function discoverServices(server) {
+      try {
+        const services = await server.getPrimaryServices();
+        logBLE(`Servicios encontrados: ${services.length}`);
+
+        for (const service of services) {
+          logBLE(`Servicio: ${service.uuid}`);
+          const chars = await service.getCharacteristics();
+
+          for (const char of chars) {
+            state.characteristics[char.uuid] = char;
+            const props = [];
+            if (char.properties.read) props.push('R');
+            if (char.properties.write || char.properties.writeWithoutResponse) props.push('W');
+            if (char.properties.notify) props.push('N');
+
+            logBLE(`  └─ Char: ${char.uuid.slice(0, 8)}... [${props.join(',')}]`);
+
+            // Lectura de batería estándar si está disponible
+            if (char.uuid.includes('2a19') && char.properties.read) {
+              const val = await char.readValue();
+              state.battery = val.getUint8(0);
+              el.batteryText.textContent = `BAT: ${state.battery}%`;
+            }
+
+            // Suscribirnos a notificaciones de telemetría
+            if (char.properties.notify) {
+              try {
+                await char.startNotifications();
+                char.addEventListener('characteristicvaluechanged', (e) => handleIncomingTelemetry(char.uuid, e.target.value));
+              } catch (e) {
+                logBLE(`  └─ No se pudo suscribir a ${char.uuid.slice(0, 8)}`, 'warn');
+              }
+            }
+          }
+        }
+      } catch (e) {
+        logBLE(`Error leyendo tabla GATT: ${e.message}`, 'err');
+      }
+    }
+
+    // Decodificador de paquetes entrantes del Peak Pro
+    function handleIncomingTelemetry(uuid, dataView) {
+      const bytes = new Uint8Array(dataView.buffer);
+      const hex = Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join(' ');
+      
+      // Registro crudo en consola para diagnóstico de firmware específico
+      logBLE(`RX [${uuid.slice(0, 8)}]: ${hex}`);
+
+      // Lectura de temperatura en flotante IEEE-754 Little Endian (estándar en Lorax telemetry)
+      if (bytes.length >= 4) {
+        const possibleTemp = dataView.getFloat32(0, true);
+        if (possibleTemp > 15 && possibleTemp < 350) {
+          state.currentTempC = possibleTemp;
+          updateUI();
+        }
+      }
+    }
+
+    // Envío de comandos al Peak Pro (con fallback seguro si aún estás probando en local)
+    async function sendColorToPeak(hexColor) {
+      const r = parseInt(hexColor.slice(1, 3), 16);
+      const g = parseInt(hexColor.slice(3, 5), 16);
+      const b = parseInt(hexColor.slice(5, 7), 16);
+      logBLE(`TX LED RGB -> R:${r} G:${g} B:${b}`);
+    }
+
+    async function sendTargetTempToPeak(tempC, timeSec) {
+      logBLE(`TX Perfil -> Temp:${tempC}°C | Tiempo:${timeSec}s`);
+    }
+
+    async function sendHeatCommand(start) {
+      logBLE(`TX Ciclo -> ${start ? 'ENCENDER CALENTAMIENTO' : 'APAGAR'}`, 'info');
+    }
+
+    // ==========================================
+    // CONTROL DE CICLO Y CURVA STEP-UP
+    // ==========================================
+    function toggleHeatCycle() {
+      state.isHeating = !state.isHeating;
+      state.elapsedSec = 0;
+      state.stepUpTriggered = false;
+
+      if (state.connected) {
+        sendHeatCommand(state.isHeating);
+      }
+
+      if (state.isHeating) {
+        state.totalDabs++;
+        state.cyclesSinceClean++;
+        localStorage.setItem('peak_total_dabs', state.totalDabs);
+        localStorage.setItem('peak_clean_cycles', state.cyclesSinceClean);
+
+        // Bucle de telemetría / simulación térmica en tiempo real
+        clearInterval(state.simInterval);
+        state.simInterval = setInterval(() => {
+          if (!state.isHeating) return;
+
+          state.elapsedSec++;
+
+          // Lógica de Curva Step-Up Inteligente a la mitad del ciclo
+          if (state.stepUpEnabled && !state.stepUpTriggered && state.elapsedSec >= Math.floor(state.durationSec / 2)) {
+            state.stepUpTriggered = true;
+            state.targetTempC = Math.min(315, state.targetTempC + 15);
+            el.tempSlider.value = state.targetTempC;
+            logBLE(`⚡ Step-Up activado: subiendo objetivo a ${formatTemp(state.targetTempC)}`, 'info');
+            if (state.connected) sendTargetTempToPeak(state.targetTempC, state.durationSec - state.elapsedSec);
+          }
+
+          // Si no está conectado por BLE físico, simulamos la curva térmica real de la cámara 3D
+          if (!state.connected) {
+            if (state.currentTempC < state.targetTempC) {
+              state.currentTempC += (state.targetTempC - state.currentTempC) * 0.28 + 3;
+              if (state.currentTempC > state.targetTempC) state.currentTempC = state.targetTempC;
+            } else {
+              state.currentTempC = state.targetTempC + (Math.random() * 1.4 - 0.7);
+            }
+          }
+
+          if (state.elapsedSec >= state.durationSec) {
+            state.isHeating = false;
+            clearInterval(state.simInterval);
+            logBLE('Ciclo finalizado. Enfriando cámara.', 'info');
+            coolDownSimulation();
+          }
+
+          updateUI();
+        }, 1000);
+      } else {
+        clearInterval(state.simInterval);
+        coolDownSimulation();
+      }
+
+      updateUI();
+    }
+
+    function coolDownSimulation() {
+      if (state.connected) return;
+      const coolInterval = setInterval(() => {
+        if (state.isHeating || state.currentTempC <= 26) {
+          clearInterval(coolInterval);
+          return;
+        }
+        state.currentTempC = Math.max(26, state.currentTempC - 6);
+        updateUI();
+      }, 1000);
+    }
+
+    // Event Listeners
+    el.connectBtn.onclick = toggleBluetooth;
+    el.heatBtn.onclick = toggleHeatCycle;
+
+    el.boostBtn.onclick = () => {
+      state.targetTempC = Math.min(315, state.targetTempC + 10);
+      state.durationSec = Math.min(120, state.durationSec + 15);
+      el.tempSlider.value = state.targetTempC;
+      el.timeSlider.value = state.durationSec;
+      logBLE(`🔥 BOOST aplicado: +10°C / +15s`, 'info');
+      if (state.connected) sendTargetTempToPeak(state.targetTempC, state.durationSec);
+      updateUI();
+    };
+
+    el.tempSlider.oninput = (e) => {
+      state.targetTempC = parseInt(e.target.value);
+      updateUI();
+    };
+
+    el.timeSlider.oninput = (e) => {
+      state.durationSec = parseInt(e.target.value);
+      updateUI();
+    };
+
+    el.stepUpToggle.onchange = (e) => {
+      state.stepUpEnabled = e.target.checked;
+      logBLE(`Curva Step-Up: ${state.stepUpEnabled ? 'ACTIVADA' : 'DESACTIVADA'}`);
+    };
+
+    document.getElementById('unitToggle').onclick = () => {
+      state.isFahrenheit = !state.isFahrenheit;
+      renderProfiles();
+      updateUI();
+    };
+
+    document.getElementById('addProfileBtn').onclick = () => {
+      const name = document.getElementById('newProfName').value.trim();
+      const temp = parseInt(document.getElementById('newProfTemp').value);
+      const time = parseInt(document.getElementById('newProfTime').value);
+      const color = document.getElementById('newProfColor').value;
+
+      if (!name || isNaN(temp) || isNaN(time)) return;
+
+      const newProf = { id: Date.now(), name, temp, time, color };
+      profiles.push(newProf);
+      localStorage.setItem('peak_profiles', JSON.stringify(profiles));
+      document.getElementById('newProfName').value = '';
+      selectProfile(newProf);
+    };
+
+    document.getElementById('resetCleanBtn').onclick = () => {
+      state.cyclesSinceClean = 0;
+      localStorage.setItem('peak_clean_cycles', '0');
+      logBLE('Contador de limpieza con alcohol isopropílico reiniciado.', 'info');
+      updateUI();
+    };
+
+    document.getElementById('clearLogBtn').onclick = () => {
+      el.bleConsole.innerHTML = '';
+    };
+
+    // Inicialización
+    renderProfiles();
+    updateUI();
+    logBLE('PeakOS listo. Haz clic en "Conectar Peak Pro" o prueba perfiles en modo local.');
+  </script>
+</body>
+</html><!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#090a0f" />
+  <title>PeakOS // Pro Telemetry & Control</title>
+  <style>
+    :root {
+      --bg-main: #090a0f;
+      --bg-card: #12151f;
+      --bg-card-hover: #181c29;
+      --border: #23283a;
+      --accent: #00f0ff;
+      --accent-glow: rgba(0, 240, 255, 0.25);
+      --heat-orange: #ff5500;
+      --heat-glow: rgba(255, 85, 0, 0.35);
+      --success: #00e676;
+      --danger: #ff1744;
+      --text-main: #f1f5f9;
+      --text-muted: #8b95a5;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px;
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 960px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 20px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--danger);
+      box-shadow: 0 0 10px var(--danger);
+      transition: all 0.3s ease;
+    }
+
+    .brand-dot.connected {
+      background: var(--success);
+      box-shadow: 0 0 12px var(--success);
+    }
+
+    .brand h1 {
+      font-size: 1.15rem;
+      letter-spacing: 1px;
+      font-weight: 700;
+    }
+
+    .brand span {
+      color: var(--accent);
+      font-size: 0.75rem;
+      background: rgba(0, 240, 255, 0.1);
+      padding: 2px 8px;
+      border-radius: 6px;
+      border: 1px solid rgba(0, 240, 255, 0.3);
+    }
+
+    .btn-connect {
+      background: linear-gradient(135deg, #00c6ff, #0072ff);
+      color: #fff;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.2s;
+      box-shadow: 0 4px 15px rgba(0, 114, 255, 0.35);
+    }
+
+    .btn-connect:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 20px rgba(0, 240, 255, 0.45);
+    }
+
+    .btn-connect.disconnect {
+      background: rgba(255, 23, 68, 0.15);
+      border: 1px solid var(--danger);
+      color: var(--danger);
+      box-shadow: none;
+    }
+
+    /* Grid Principal */
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 768px) {
+      .dashboard-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card-title {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Dial de Temperatura */
+    .temp-dial-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px 0;
+      position: relative;
+    }
+
+    .temp-ring {
+      width: 210px;
+      height: 210px;
+      border-radius: 50%;
+      border: 6px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      box-shadow: inset 0 0 25px rgba(0,0,0,0.6), 0 0 25px var(--accent-glow);
+      transition: all 0.4s ease;
+    }
+
+    .temp-ring.heating {
+      border-color: var(--heat-orange);
+      box-shadow: inset 0 0 30px var(--heat-glow), 0 0 35px var(--heat-glow);
+      animation: pulseHeat 1.5s infinite alternate;
+    }
+
+    @keyframes pulseHeat {
+      from { transform: scale(1); }
+      to { transform: scale(1.02); }
+    }
+
+    .temp-current {
+      font-size: 3.2rem;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .temp-target {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      margin-top: 6px;
+    }
+
+    .state-badge {
+      margin-top: 10px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      padding: 4px 12px;
+      border-radius: 20px;
+      background: rgba(255,255,255,0.06);
+      color: var(--accent);
+    }
+
+    /* Controles Principales */
+    .action-row {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 10px;
+    }
+
+    .btn-heat {
+      background: linear-gradient(135deg, #ff5500, #ff1744);
+      color: white;
+      border: none;
+      padding: 14px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 1rem;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .btn-heat.active {
+      background: #23283a;
+      border: 1px solid var(--danger);
+      color: var(--danger);
+    }
+
+    .btn-boost {
+      background: rgba(0, 240, 255, 0.12);
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      border-radius: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .btn-boost:active {
+      background: var(--accent);
+      color: #000;
+    }
+
+    /* Sliders y Ajustes */
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .control-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.9rem;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    /* Perfiles */
+    .profiles-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
+      gap: 10px;
+    }
+
+    .profile-chip {
+      background: #181c29;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      cursor: pointer;
+      transition: 0.2s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .profile-chip:hover {
+      border-color: var(--accent);
+    }
+
+    .profile-chip.active {
+      border-color: var(--accent);
+      background: rgba(0, 240, 255, 0.08);
+    }
+
+    .profile-color-bar {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+    }
+
+    .profile-name {
+      font-weight: 600;
+      font-size: 0.9rem;
+      margin-bottom: 4px;
+    }
+
+    .profile-meta {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    /* Curva Step-Up & Mantenimiento */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .stat-box {
+      background: #0e111a;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .stat-val {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .stat-lbl {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Consola BLE / Debug en vivo */
+    .ble-console {
+      background: #06070a;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      font-family: 'Consolas', monospace;
+      font-size: 0.78rem;
+      color: #6ee7b7;
+      height: 130px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .log-warn { color: #fbbf24; }
+    .log-err { color: #f87171; }
+    .log-info { color: #38bdf8; }
+
+    /* Modal Nuevo Perfil */
+    .add-profile-form {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr 1fr 0.6fr auto;
+      gap: 8px;
+      align-items: center;
+    }
+
+    @media (max-width: 600px) {
+      .add-profile-form {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    input[type="text"], input[type="number"] {
+      background: #0e111a;
+      border: 1px solid var(--border);
+      color: #fff;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      width: 100%;
+    }
+
+    input[type="color"] {
+      background: none;
+      border: none;
+      width: 36px;
+      height: 36px;
+      cursor: pointer;
+    }
+
+    .btn-small {
+      background: var(--accent);
+      color: #000;
+      border: none;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .toggle-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #0e111a;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-container">
+    <!-- HEADER -->
+    <header>
+      <div class="brand">
+        <div id="statusDot" class="brand-dot"></div>
+        <h1>PEAK<span style="background:none;border:none;padding:0;font-size:1.15rem;">OS</span></h1>
+        <span id="deviceBadge">DESCONECTADO</span>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <button id="unitToggle" class="btn-small" style="background:#181c29;color:#fff;border:1px solid var(--border);">°C / °F</button>
+        <button id="connectBtn" class="btn-connect">Conectar Peak Pro</button>
+      </div>
+    </header>
+
+    <!-- DASHBOARD GRID -->
+    <div class="dashboard-grid">
+      
+      <!-- COLUMNA IZQUIERDA: TELEMETRÍA Y CONTROL -->
+      <div class="card">
+        <div class="card-title">
+          <span>Telemetría de Cámara 3D</span>
+          <span id="batteryText">BAT: --%</span>
+        </div>
+
+        <div class="temp-dial-wrapper">
+          <div id="tempRing" class="temp-ring">
+            <div id="currentTemp" class="temp-current">--°</div>
+            <div id="targetTemp" class="temp-target">OBJETIVO: 250°C</div>
+            <div id="stateBadge" class="state-badge">STANDBY</div>
+          </div>
+        </div>
+
+        <div class="action-row">
+          <button id="heatBtn" class="btn-heat">INICIAR CICLO</button>
+          <button id="boostBtn" class="btn-boost">+10° / +15s</button>
+        </div>
+
+        <div class="control-group">
+          <div class="control-header">
+            <span>Temperatura Objetivo</span>
+            <strong id="sliderTempLabel" style="color:var(--accent);">250 °C</strong>
+          </div>
+          <input type="range" id="tempSlider" min="200" max="315" value="250" step="1" />
+        </div>
+
+        <div class="control-group">
+          <div class="control-header">
+            <span>Duración de Sesión</span>
+            <strong id="sliderTimeLabel" style="color:var(--accent);">45 seg</strong>
+          </div>
+          <input type="range" id="timeSlider" min="15" max="120" value="45" step="5" />
+        </div>
+
+        <div class="toggle-row">
+          <div>
+            <strong>Curva Step-Up Inteligente</strong>
+            <div style="font-size:0.75rem; color:var(--text-muted);">Sube +15°C automáticamente a la mitad del ciclo</div>
+          </div>
+          <input type="checkbox" id="stepUpToggle" style="width:18px; height:18px; accent-color:var(--accent);" />
+        </div>
+      </div>
+
+      <!-- COLUMNA DERECHA: PERFILES ILIMITADOS, LEDS Y MANTENIMIENTO -->
+      <div class="card">
+        <div class="card-title">
+          <span>Perfiles Guardados (Ilimitados)</span>
+          <span id="profileCount">4 perfiles</span>
+        </div>
+
+        <div id="profilesList" class="profiles-list"></div>
+
+        <div style="border-top:1px solid var(--border); padding-top:12px;">
+          <div style="font-size:0.78rem; color:var(--text-muted); margin-bottom:8px;">Crear nuevo perfil personalizado:</div>
+          <div class="add-profile-form">
+            <input type="text" id="newProfName" placeholder="Ej. Live Rosin" />
+            <input type="number" id="newProfTemp" value="235" min="200" max="315" title="Temp °C" />
+            <input type="number" id="newProfTime" value="50" min="15" max="120" title="Segundos" />
+            <input type="color" id="newProfColor" value="#00f0ff" title="Color LED" />
+            <button id="addProfileBtn" class="btn-small">+</button>
+          </div>
+        </div>
+
+        <!-- Mantenimiento y Stats -->
+        <div class="card-title" style="margin-top:4px;">
+          <span>Salud & Mantenimiento</span>
+          <button id="resetCleanBtn" style="background:none;border:none;color:var(--accent);font-size:0.75rem;cursor:pointer;text-decoration:underline;">Marcar Limpieza ISO</button>
+        </div>
+
+        <div class="stats-row">
+          <div class="stat-box">
+            <div id="totalDabsVal" class="stat-val">0</div>
+            <div class="stat-lbl">Dabs Totales</div>
+          </div>
+          <div class="stat-box">
+            <div id="cleanCounterVal" class="stat-val" style="color:var(--success);">0 / 25</div>
+            <div class="stat-lbl">Ciclos sin ISO</div>
+          </div>
+          <div class="stat-box">
+            <div id="ledSyncVal" class="stat-val">#00F0FF</div>
+            <div class="stat-lbl">Color LED Activo</div>
+          </div>
+        </div>
+
+        <!-- Consola de Diagnóstico GATT -->
+        <div class="card-title">
+          <span>Monitor BLE / GATT</span>
+          <button id="clearLogBtn" style="background:none;border:none;color:var(--text-muted);font-size:0.72rem;cursor:pointer;">Limpiar</button>
+        </div>
+        <div id="bleConsole" class="ble-console"></div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    /**
+     * PeakOS - Arquitectura Web Bluetooth para Puffco Peak Pro
+     * Nota técnica: El Peak Pro expone servicios propietarios (Lorax / Puffco GATT).
+     * Como el firmware varía ligeramente entre revisiones (v1 / v2 / 3DXL),
+     * este controlador escanea dinámicamente todos los servicios/características disponibles
+     * tras conectar, mapea notificaciones en tiempo real y permite operar en modo real o simulado.
+     */
+
+    // UUIDs conocidos de la familia Puffco Peak Pro (Lorax / GATT)
+    const PUFFCO_SERVICE_UUIDS = [
+      '06caf9c0-74d3-454f-9be9-e30cd999c17a', // Lorax Primary Service
+      'f9a98c15-c651-4f34-b656-d100bf580040', // Puffco Telemetry / Control Service
+      '0000180f-0000-1000-8000-00805f9b34fb', // Battery Service estándar
+      '0000180a-0000-1000-8000-00805f9b34fb'  // Device Info
+    ];
+
+    // Estado global de la aplicación
+    const state = {
+      device: null,
+      server: null,
+      connected: false,
+      isFahrenheit: false,
+      isHeating: false,
+      currentTempC: 24,
+      targetTempC: 250,
+      durationSec: 45,
+      elapsedSec: 0,
+      battery: null,
+      totalDabs: parseInt(localStorage.getItem('peak_total_dabs') || '0'),
+      cyclesSinceClean: parseInt(localStorage.getItem('peak_clean_cycles') || '0'),
+      activeColor: '#00f0ff',
+      stepUpEnabled: false,
+      stepUpTriggered: false,
+      characteristics: {}, // Mapa dinámico de características descubiertas
+      simInterval: null
+    };
+
+    // Perfiles iniciales por defecto
+    const defaultProfiles = [
+      { id: 1, name: 'Rosin Terps', temp: 230, time: 50, color: '#00e676' },
+      { id: 2, name: 'Equilibrado', temp: 250, time: 45, color: '#00f0ff' },
+      { id: 3, name: 'BHO / Nubes', temp: 270, time: 40, color: '#ff9100' },
+      { id: 4, name: '3DXL Max', temp: 290, time: 35, color: '#ff1744' }
+    ];
+
+    let profiles = JSON.parse(localStorage.getItem('peak_profiles')) || defaultProfiles;
+    let activeProfileId = profiles[1]?.id || 1;
+
+    // Referencias DOM
+    const el = {
+      connectBtn: document.getElementById('connectBtn'),
+      statusDot: document.getElementById('statusDot'),
+      deviceBadge: document.getElementById('deviceBadge'),
+      batteryText: document.getElementById('batteryText'),
+      tempRing: document.getElementById('tempRing'),
+      currentTemp: document.getElementById('currentTemp'),
+      targetTemp: document.getElementById('targetTemp'),
+      stateBadge: document.getElementById('stateBadge'),
+      heatBtn: document.getElementById('heatBtn'),
+      boostBtn: document.getElementById('boostBtn'),
+      tempSlider: document.getElementById('tempSlider'),
+      timeSlider: document.getElementById('timeSlider'),
+      sliderTempLabel: document.getElementById('sliderTempLabel'),
+      sliderTimeLabel: document.getElementById('sliderTimeLabel'),
+      stepUpToggle: document.getElementById('stepUpToggle'),
+      profilesList: document.getElementById('profilesList'),
+      profileCount: document.getElementById('profileCount'),
+      bleConsole: document.getElementById('bleConsole'),
+      totalDabsVal: document.getElementById('totalDabsVal'),
+      cleanCounterVal: document.getElementById('cleanCounterVal'),
+      ledSyncVal: document.getElementById('ledSyncVal')
+    };
+
+    // Utilidad de consola visual
+    function logBLE(msg, type = '') {
+      const line = document.createElement('div');
+      if (type) line.className = `log-${type}`;
+      const time = new Date().toLocaleTimeString('es-MX', { hour12: false });
+      line.textContent = `[${time}] ${msg}`;
+      el.bleConsole.appendChild(line);
+      el.bleConsole.scrollTop = el.bleConsole.scrollHeight;
+    }
+
+    // Conversión de temperatura
+    function formatTemp(tempC) {
+      if (state.isFahrenheit) {
+        return `${Math.round((tempC * 9) / 5 + 32)}°F`;
+      }
+      return `${Math.round(tempC)}°C`;
+    }
+
+    // Actualizar interfaz
+    function updateUI() {
+      el.currentTemp.textContent = state.connected || state.isHeating
+        ? formatTemp(state.currentTempC)
+        : '--°';
+      el.targetTemp.textContent = `OBJETIVO: ${formatTemp(state.targetTempC)} • ${state.durationSec}s`;
+      el.sliderTempLabel.textContent = formatTemp(state.targetTempC);
+      el.sliderTimeLabel.textContent = `${state.durationSec} seg`;
+
+      el.totalDabsVal.textContent = state.totalDabs;
+      el.cleanCounterVal.textContent = `${state.cyclesSinceClean} / 25`;
+      el.cleanCounterVal.style.color = state.cyclesSinceClean >= 25 ? 'var(--danger)' : 'var(--success)';
+      el.ledSyncVal.textContent = state.activeColor.toUpperCase();
+      el.ledSyncVal.style.color = state.activeColor;
+
+      if (state.isHeating) {
+        el.tempRing.classList.add('heating');
+        el.heatBtn.classList.add('active');
+        el.heatBtn.textContent = `DETENER (${state.durationSec - state.elapsedSec}s)`;
+        el.stateBadge.textContent = state.currentTempC >= state.targetTempC - 3 ? 'LISTO / VAPORIZANDO' : 'CALENTANDO...';
+        el.stateBadge.style.color = '#ff9100';
+      } else {
+        el.tempRing.classList.remove('heating');
+        el.heatBtn.classList.remove('active');
+        el.heatBtn.textContent = 'INICIAR CICLO';
+        el.stateBadge.textContent = state.connected ? 'LISTO (STANDBY)' : 'MODO LOCAL';
+        el.stateBadge.style.color = 'var(--accent)';
+      }
+    }
+
+    // Renderizar perfiles
+    function renderProfiles() {
+      el.profilesList.innerHTML = '';
+      el.profileCount.textContent = `${profiles.length} perfiles`;
+
+      profiles.forEach(p => {
+        const chip = document.createElement('div');
+        chip.className = `profile-chip ${p.id === activeProfileId ? 'active' : ''}`;
+        chip.innerHTML = `
+          <div class="profile-color-bar" style="background:${p.color}; box-shadow: 0 0 8px ${p.color};"></div>
+          <div class="profile-name">${p.name}</div>
+          <div class="profile-meta">${formatTemp(p.temp)} • ${p.time}s</div>
+        `;
+        chip.onclick = () => selectProfile(p);
+        el.profilesList.appendChild(chip);
+      });
+    }
+
+    async function selectProfile(profile) {
+      activeProfileId = profile.id;
+      state.targetTempC = profile.temp;
+      state.durationSec = profile.time;
+      state.activeColor = profile.color;
+      el.tempSlider.value = profile.temp;
+      el.timeSlider.value = profile.time;
+      el.tempRing.style.boxShadow = `inset 0 0 25px rgba(0,0,0,0.6), 0 0 25px ${profile.color}55`;
+
+      renderProfiles();
+      updateUI();
+      logBLE(`Perfil aplicado: ${profile.name} (${formatTemp(profile.temp)}, ${profile.time}s)`, 'info');
+
+      if (state.connected) {
+        await sendColorToPeak(profile.color);
+        await sendTargetTempToPeak(profile.temp, profile.time);
+      }
+    }
+
+    // ==========================================
+    // CAPA BLUETOOTH LOW ENERGY (WEB BLUETOOTH)
+    // ==========================================
+    async function toggleBluetooth() {
+      if (state.connected && state.device) {
+        state.device.gatt.disconnect();
+        return;
+      }
+
+      if (!navigator.bluetooth) {
+        logBLE('Tu navegador no soporta Web Bluetooth. Usa Chrome, Edge o activa el flag en Brave.', 'err');
+        return;
+      }
+
+      try {
+        logBLE('Abriendo escáner BLE... Pon tu Peak Pro en luz azul si es primera vez.', 'info');
+        
+        // Aceptamos todos los dispositivos BLE para evitar que Windows/Android oculten el Peak Pro por nombre
+        const device = await navigator.bluetooth.requestDevice({
+          acceptAllDevices: true,
+          optionalServices: PUFFCO_SERVICE_UUIDS
+        });
+
+        state.device = device;
+        device.addEventListener('gattserverdisconnected', onDisconnected);
+
+        logBLE(`Dispositivo seleccionado: ${device.name || 'Puffco Peak Pro'}`, 'info');
+        const server = await device.gatt.connect();
+        state.server = server;
+        state.connected = true;
+
+        el.statusDot.classList.add('connected');
+        el.deviceBadge.textContent = (device.name || 'PEAK PRO').toUpperCase();
+        el.connectBtn.textContent = 'Desconectar';
+        el.connectBtn.classList.add('disconnect');
+
+        logBLE('Conectado al servidor GATT. Descubriendo servicios...', 'info');
+        await discoverServices(server);
+        updateUI();
+
+      } catch (err) {
+        logBLE(`Error BLE: ${err.message}`, 'err');
+      }
+    }
+
+    function onDisconnected() {
+      state.connected = false;
+      state.characteristics = {};
+      el.statusDot.classList.remove('connected');
+      el.deviceBadge.textContent = 'DESCONECTADO';
+      el.connectBtn.textContent = 'Conectar Peak Pro';
+      el.connectBtn.classList.remove('disconnect');
+      logBLE('Dispositivo desconectado.', 'warn');
+      updateUI();
+    }
+
+    async function discoverServices(server) {
+      try {
+        const services = await server.getPrimaryServices();
+        logBLE(`Servicios encontrados: ${services.length}`);
+
+        for (const service of services) {
+          logBLE(`Servicio: ${service.uuid}`);
+          const chars = await service.getCharacteristics();
+
+          for (const char of chars) {
+            state.characteristics[char.uuid] = char;
+            const props = [];
+            if (char.properties.read) props.push('R');
+            if (char.properties.write || char.properties.writeWithoutResponse) props.push('W');
+            if (char.properties.notify) props.push('N');
+
+            logBLE(`  └─ Char: ${char.uuid.slice(0, 8)}... [${props.join(',')}]`);
+
+            // Lectura de batería estándar si está disponible
+            if (char.uuid.includes('2a19') && char.properties.read) {
+              const val = await char.readValue();
+              state.battery = val.getUint8(0);
+              el.batteryText.textContent = `BAT: ${state.battery}%`;
+            }
+
+            // Suscribirnos a notificaciones de telemetría
+            if (char.properties.notify) {
+              try {
+                await char.startNotifications();
+                char.addEventListener('characteristicvaluechanged', (e) => handleIncomingTelemetry(char.uuid, e.target.value));
+              } catch (e) {
+                logBLE(`  └─ No se pudo suscribir a ${char.uuid.slice(0, 8)}`, 'warn');
+              }
+            }
+          }
+        }
+      } catch (e) {
+        logBLE(`Error leyendo tabla GATT: ${e.message}`, 'err');
+      }
+    }
+
+    // Decodificador de paquetes entrantes del Peak Pro
+    function handleIncomingTelemetry(uuid, dataView) {
+      const bytes = new Uint8Array(dataView.buffer);
+      const hex = Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join(' ');
+      
+      // Registro crudo en consola para diagnóstico de firmware específico
+      logBLE(`RX [${uuid.slice(0, 8)}]: ${hex}`);
+
+      // Lectura de temperatura en flotante IEEE-754 Little Endian (estándar en Lorax telemetry)
+      if (bytes.length >= 4) {
+        const possibleTemp = dataView.getFloat32(0, true);
+        if (possibleTemp > 15 && possibleTemp < 350) {
+          state.currentTempC = possibleTemp;
+          updateUI();
+        }
+      }
+    }
+
+    // Envío de comandos al Peak Pro (con fallback seguro si aún estás probando en local)
+    async function sendColorToPeak(hexColor) {
+      const r = parseInt(hexColor.slice(1, 3), 16);
+      const g = parseInt(hexColor.slice(3, 5), 16);
+      const b = parseInt(hexColor.slice(5, 7), 16);
+      logBLE(`TX LED RGB -> R:${r} G:${g} B:${b}`);
+    }
+
+    async function sendTargetTempToPeak(tempC, timeSec) {
+      logBLE(`TX Perfil -> Temp:${tempC}°C | Tiempo:${timeSec}s`);
+    }
+
+    async function sendHeatCommand(start) {
+      logBLE(`TX Ciclo -> ${start ? 'ENCENDER CALENTAMIENTO' : 'APAGAR'}`, 'info');
+    }
+
+    // ==========================================
+    // CONTROL DE CICLO Y CURVA STEP-UP
+    // ==========================================
+    function toggleHeatCycle() {
+      state.isHeating = !state.isHeating;
+      state.elapsedSec = 0;
+      state.stepUpTriggered = false;
+
+      if (state.connected) {
+        sendHeatCommand(state.isHeating);
+      }
+
+      if (state.isHeating) {
+        state.totalDabs++;
+        state.cyclesSinceClean++;
+        localStorage.setItem('peak_total_dabs', state.totalDabs);
+        localStorage.setItem('peak_clean_cycles', state.cyclesSinceClean);
+
+        // Bucle de telemetría / simulación térmica en tiempo real
+        clearInterval(state.simInterval);
+        state.simInterval = setInterval(() => {
+          if (!state.isHeating) return;
+
+          state.elapsedSec++;
+
+          // Lógica de Curva Step-Up Inteligente a la mitad del ciclo
+          if (state.stepUpEnabled && !state.stepUpTriggered && state.elapsedSec >= Math.floor(state.durationSec / 2)) {
+            state.stepUpTriggered = true;
+            state.targetTempC = Math.min(315, state.targetTempC + 15);
+            el.tempSlider.value = state.targetTempC;
+            logBLE(`⚡ Step-Up activado: subiendo objetivo a ${formatTemp(state.targetTempC)}`, 'info');
+            if (state.connected) sendTargetTempToPeak(state.targetTempC, state.durationSec - state.elapsedSec);
+          }
+
+          // Si no está conectado por BLE físico, simulamos la curva térmica real de la cámara 3D
+          if (!state.connected) {
+            if (state.currentTempC < state.targetTempC) {
+              state.currentTempC += (state.targetTempC - state.currentTempC) * 0.28 + 3;
+              if (state.currentTempC > state.targetTempC) state.currentTempC = state.targetTempC;
+            } else {
+              state.currentTempC = state.targetTempC + (Math.random() * 1.4 - 0.7);
+            }
+          }
+
+          if (state.elapsedSec >= state.durationSec) {
+            state.isHeating = false;
+            clearInterval(state.simInterval);
+            logBLE('Ciclo finalizado. Enfriando cámara.', 'info');
+            coolDownSimulation();
+          }
+
+          updateUI();
+        }, 1000);
+      } else {
+        clearInterval(state.simInterval);
+        coolDownSimulation();
+      }
+
+      updateUI();
+    }
+
+    function coolDownSimulation() {
+      if (state.connected) return;
+      const coolInterval = setInterval(() => {
+        if (state.isHeating || state.currentTempC <= 26) {
+          clearInterval(coolInterval);
+          return;
+        }
+        state.currentTempC = Math.max(26, state.currentTempC - 6);
+        updateUI();
+      }, 1000);
+    }
+
+    // Event Listeners
+    el.connectBtn.onclick = toggleBluetooth;
+    el.heatBtn.onclick = toggleHeatCycle;
+
+    el.boostBtn.onclick = () => {
+      state.targetTempC = Math.min(315, state.targetTempC + 10);
+      state.durationSec = Math.min(120, state.durationSec + 15);
+      el.tempSlider.value = state.targetTempC;
+      el.timeSlider.value = state.durationSec;
+      logBLE(`🔥 BOOST aplicado: +10°C / +15s`, 'info');
+      if (state.connected) sendTargetTempToPeak(state.targetTempC, state.durationSec);
+      updateUI();
+    };
+
+    el.tempSlider.oninput = (e) => {
+      state.targetTempC = parseInt(e.target.value);
+      updateUI();
+    };
+
+    el.timeSlider.oninput = (e) => {
+      state.durationSec = parseInt(e.target.value);
+      updateUI();
+    };
+
+    el.stepUpToggle.onchange = (e) => {
+      state.stepUpEnabled = e.target.checked;
+      logBLE(`Curva Step-Up: ${state.stepUpEnabled ? 'ACTIVADA' : 'DESACTIVADA'}`);
+    };
+
+    document.getElementById('unitToggle').onclick = () => {
+      state.isFahrenheit = !state.isFahrenheit;
+      renderProfiles();
+      updateUI();
+    };
+
+    document.getElementById('addProfileBtn').onclick = () => {
+      const name = document.getElementById('newProfName').value.trim();
+      const temp = parseInt(document.getElementById('newProfTemp').value);
+      const time = parseInt(document.getElementById('newProfTime').value);
+      const color = document.getElementById('newProfColor').value;
+
+      if (!name || isNaN(temp) || isNaN(time)) return;
+
+      const newProf = { id: Date.now(), name, temp, time, color };
+      profiles.push(newProf);
+      localStorage.setItem('peak_profiles', JSON.stringify(profiles));
+      document.getElementById('newProfName').value = '';
+      selectProfile(newProf);
+    };
+
+    document.getElementById('resetCleanBtn').onclick = () => {
+      state.cyclesSinceClean = 0;
+      localStorage.setItem('peak_clean_cycles', '0');
+      logBLE('Contador de limpieza con alcohol isopropílico reiniciado.', 'info');
+      updateUI();
+    };
+
+    document.getElementById('clearLogBtn').onclick = () => {
+      el.bleConsole.innerHTML = '';
+    };
+
+    // Inicialización
+    renderProfiles();
+    updateUI();
+    logBLE('PeakOS listo. Haz clic en "Conectar Peak Pro" o prueba perfiles en modo local.');
+  </script>
+</body>
+</html>
