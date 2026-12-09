@@ -561,7 +561,7 @@
       const line = document.createElement('div');
       if (type) line.className = `log-${type};`
       const time = new Date().toLocaleTimeString('es-MX', { hour12: false });
-      line.textContent = [`${time}] ${msg}`;
+      line.textContent =` [`${time}] ${msg}`;
       el.bleConsole.appendChild(line);
       el.bleConsole.scrollTop = el.bleConsole.scrollHeight;
     }
