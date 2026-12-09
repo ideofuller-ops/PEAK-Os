@@ -559,27 +559,27 @@
 
     function logBLE(msg, type = '') {
       const line = document.createElement('div');
-      if (type) line.className = log-${type};
+      if (type) line.className = `log-${type};`
       const time = new Date().toLocaleTimeString('es-MX', { hour12: false });
-      line.textContent = [${time}] ${msg};
+      line.textContent = [`${time}] ${msg}`;
       el.bleConsole.appendChild(line);
       el.bleConsole.scrollTop = el.bleConsole.scrollHeight;
     }
 
     function formatTemp(tempC) {
       if (state.isFahrenheit) {
-        return ${Math.round((tempC * 9) / 5 + 32)}°F;
+        return` ${Math.round((tempC * 9) / 5 + 32)}°F`;
       }
-      return ${Math.round(tempC)}°C;
+      return` ${Math.round(tempC)}°C;
     }
 
     function updateUI() {
       el.currentTemp.textContent = state.connected || state.isHeating
         ? formatTemp(state.currentTempC)
         : '--°';
-      el.targetTemp.textContent = OBJETIVO: ${formatTemp(state.targetTempC)} • ${state.durationSec}s;
+      el.targetTemp.textContent = `OBJETIVO: ${formatTemp(state.targetTempC)} • ${state.durationSec}s`;
       el.sliderTempLabel.textContent = formatTemp(state.targetTempC);
-      el.sliderTimeLabel.textContent = ${state.durationSec} seg;
+      el.sliderTimeLabel.textContent = `${state.durationSec} seg`;
 
       el.totalDabsVal.textContent = state.totalDabs;
       el.cleanCounterVal.textContent = ${state.cyclesSinceClean} / 25;
